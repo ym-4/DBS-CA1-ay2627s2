@@ -12,16 +12,7 @@ const getSaleOrderSummary = async (
 ) => {
 
   const result = await query(
-    `SELECT * FROM get_sale_order_summary(
-      $1::date,
-      $2::date,
-      $3::char,
-      $4::varchar,
-      $5::varchar,
-      $6::varchar,
-      $7::varchar,
-      $8::varchar
-    )`,
+    `SELECT * FROM get_sale_order_summary($1, $2, $3, $4, $5, $6, $7, $8)`,
     [startDate, endDate, gender, productCategory, ageGroup, status, sortBy, groupBy]
   );
   return result.rows;

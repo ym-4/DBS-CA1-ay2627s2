@@ -1,5 +1,6 @@
 const reviewModel = require("../models/reviewModel");
 
+// get all reviews
 module.exports.getAllReviews = function (req, res) {
     // get all reviews
     return reviewModel
@@ -12,6 +13,32 @@ module.exports.getAllReviews = function (req, res) {
         
             if (error.code === "P0001") {
                 return res.status(400).json({ success: false, message: error.message });
+            }
+            return res.status(500).json({ success: false, message: "Server error." });
+        });
+}
+
+// create review
+module.exports.createReview = function (req, res) {
+    const member_id = req.user.id;
+    const product_id = req.body.productId || null;
+    const rating = req.body.rating || null;
+    const review_text = req.body.reviewText || null;
+
+    return reviewModel
+        .createReview(member_id, product_id, rating, review_text)
+        .then(function () {
+            return res.status(201).json({ success: true, message: "Review created successfully." });
+        })
+        .catch(function (error) {
+            console.error(error);
+    
+            if (error.code === "P0001") {
+                return res.status(400).json({ success: false, message: error.message });
+            }
+            
+            if (error.code === "22P02") {
+                return res.status(400).json({ success: false, message: "Product ID and rating must be integers." });
             }
             return res.status(500).json({ success: false, message: "Server error." });
         });
