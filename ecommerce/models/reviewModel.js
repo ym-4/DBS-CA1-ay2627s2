@@ -13,5 +13,9 @@ module.exports.createReview = function createReview(member_id, product_id, ratin
     return query('CALL create_review($1, $2, $3, $4)', [member_id, product_id, rating, text]);
 };
 
+// delete review 
+module.exports.deleteReview = function deleteReview(member_id, review_id) {
+    return query("CALL delete_review($1, $2)", [member_id, review_id]);
+};
 
-// to do: update_review, delete_review
+// to do: update_review

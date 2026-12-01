@@ -43,3 +43,29 @@ module.exports.createReview = function (req, res) {
             return res.status(500).json({ success: false, message: "Server error." });
         });
 }
+
+// delete review 
+module.exports.deleteReview = function (req, res) {
+    const member_id = req.user.id;
+    const review_id = req.body.reviewId || null;
+
+    return reviewModel
+        .deleteReview(member_id, review_id)
+        .then(function () {
+            return res.json({ success: true, message: `Review ${review_id} deleted successfully.` });
+        })
+        .catch(function (error) {
+            console.error(error);
+
+            if (error.code === "P0001") {
+                return res.status(400).json({ success: false, message: error.message });
+            }
+         
+            if (error.code === "22P02") {
+                return res.status(400).json({ success: false, message: "Review ID must be an integer." });
+            }
+            return res.status(500).json({ success: false, message: "Server error." });
+        });
+}
+
+// to do: update review
