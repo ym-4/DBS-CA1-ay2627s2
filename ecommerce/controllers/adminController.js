@@ -6,10 +6,10 @@ const getSaleOrderSummary = async (req, res) => {
     const endDate = req.query.endDate || null;
     const gender = req.query.gender || null;
     const productCategory = req.query.productCategory || null;
-    const ageGroup = req.query.ageGroup || null;
+    const ageGroup = req.query.ageGroup || null; // wip
     const status = req.query.status || null;
     const sortBy = req.query.sortBy || null;
-    const groupBy = req.query.groupBy || null;
+    const groupBy = req.query.groupBy || null; // wip
 
     const rows = await adminModel.getSaleOrderSummary(
       startDate,
