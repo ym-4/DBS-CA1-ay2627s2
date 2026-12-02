@@ -152,3 +152,41 @@ INSERT INTO public.sale_order_item (id, sale_order_id, product_id, quantity) VAL
 
 SELECT setval('public.sale_order_item_id_seq', 51, true);
 
+
+-- ============================================
+-- SEED DATA: REVIEW
+-- ============================================
+INSERT INTO public.review
+    (member_id, product_id, rating, review_text)
+VALUES
+    (1, 1, 5, 'Excellent product! The quality exceeded my expectations.'),
+    (2, 1, 4, 'Good value for money. Would definitely recommend it.'),
+    (3, 2, 3, 'Decent product, but the quality could be improved.'),
+    (1, 3, 5, 'Very satisfied with this purchase.'),
+    (2, 3, 2, 'Product did not meet my expectations.'),
+    (3, 1, 4, 'Works as advertised and arrived in good condition.'),
+    (4, 2, 5, 'Amazing quality and great overall experience.'),
+    (4, 3, 3, 'Average product. Nothing particularly special.');
+
+-- ============================================
+-- SEED DATA: COMMENT
+-- ============================================
+-- Top-level comments 
+INSERT INTO public.comment
+    (review_id, member_id, parent_comment_id, comment_text)
+VALUES
+    (1, 2, NULL, 'I agree! This product is really worth buying.'),
+    (1, 3, NULL, 'How long have you been using this product?'),
+    (2, 1, NULL, 'Thanks for sharing your experience!'),
+    (3, 1, NULL, 'Was the product easy to use?'),
+    (4, 2, NULL, 'Glad to hear you had a good experience!'),
+    (5, 3, NULL, 'What exactly did you dislike about it?');
+
+-- Replies to existing comments
+INSERT INTO public.comment
+    (review_id, member_id, parent_comment_id, comment_text)
+VALUES
+    (1, 1, 2, 'I have been using it for about two months now!'),
+    (1, 2, 2, 'I would like to know this too.'),
+    (3, 3, 4, 'Yes, it was quite straightforward to use.'),
+    (5, 2, 6, 'I experienced similar issues with mine.');
