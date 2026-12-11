@@ -68,4 +68,28 @@ module.exports.deleteReview = function (req, res) {
         });
 }
 
-// to do: update review
+// update review
+module.exports.updateReview = function (req, res) {
+    const member_id = req.user.id;
+    const review_id = req.body.reviewId || null;
+    const rating = req.body.rating || null;
+    const review_text = req.body.reviewText || null;
+
+    return reviewModel
+        .updateReview(member_id, review_id, rating, review_text)
+        .then(function () {
+            return res.json({ success: true, message: `Review ${review_id} updated successfully.` });
+        })
+        .catch(function (error) {
+            console.error(error);
+            // db error
+            if (error.code === "P0001") {
+                return res.status(400).json({ success: false, message: error.message });
+            }
+            // value is not a whole number
+            if (error.code === "22P02") {
+                return res.status(400).json({ success: false, message: "Review ID and rating must be whole numbers." });
+            }
+            return res.status(500).json({ success: false, message: "Server error." });
+        });
+}
