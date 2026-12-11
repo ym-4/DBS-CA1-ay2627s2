@@ -19,6 +19,10 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("productId").value = productId;
     }
 
+     if (productName) {
+    document.getElementById("productName").textContent = productName;
+    }
+
     document
         .getElementById("createForm")
         .addEventListener("submit", createReview);
