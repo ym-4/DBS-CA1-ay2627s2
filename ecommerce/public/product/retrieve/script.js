@@ -26,7 +26,7 @@ async function showSingleView(productId) {
   document.getElementById("listView").classList.add("hidden");
   document.getElementById("singleView").classList.remove("hidden");
   document.getElementById("pageTitle").textContent = "Product Details";
-  document.getElementById("pageSubtitle").textContent = "Read what other members think";
+  document.getElementById("pageSubtitle").textContent = "See what people say about our products!";
 
   try {
     const res = await fetch(`/api/product/retrieve/${productId}`, {
@@ -110,7 +110,7 @@ async function renderProductReviews(reviews) {
   const section = document.getElementById("reviewsSection");
 
   if (reviews.length === 0) {
-    section.innerHTML = `<p class="note">No reviews yet for this product.</p>`;
+    section.innerHTML = `<p class="note">No reviews for this product yet.</p>`;
     return;
   }
 
@@ -151,12 +151,21 @@ async function loadComments(reviewId) {
   }
 }
 
-function buildCommentHtml(comment, reviewId) {
-  const indent = Math.min(comment.depth, 8) * 24;
+function buildCommentHtml(comment, allComments, reviewId) {
   const date = new Date(comment.createdAt).toLocaleString();
 
+  let repliesHtml = "";
+  for (let i = 0; i < allComments.length; i++) {
+    const other = allComments[i];
+    if (other.parentCommentId === comment.commentId) {
+      
+      repliesHtml += buildCommentHtml(other, allComments, reviewId);
+    }
+  }
+
   return `
-    <div class="comment" style="margin-left: ${indent}px">
+  <div class="comment">
+    <div class="comment-bubble">
       <div class="comment-header">
         <span class="comment-user">${escapeHtml(comment.username)}</span>
         <span class="comment-date">${date}</span>
@@ -168,22 +177,26 @@ function buildCommentHtml(comment, reviewId) {
       </div>
       <div class="reply-box hidden" id="replyBox-${comment.commentId}">
         <textarea id="reply-${comment.commentId}" rows="2" placeholder="Write a reply..."></textarea>
-        <button class="btn-comment" onclick="createComment(${reviewId}, ${comment.commentId})">Post Reply</button>
+        <button class="btn-comment" onclick="createComment(${reviewId}, ${comment.commentId})"> Reply</button>
       </div>
-    </div>`;
+    </div>
+    <div class="replies">${repliesHtml}</div>
+  </div>`;
 }
 
 function renderComments(reviewId, comments) {
   const box = document.getElementById(`comments-${reviewId}`);
 
   if (comments.length === 0) {
-    box.innerHTML = `<p class="note">No comments yet.</p>`;
+    box.innerHTML = `<p class="note">No comments yet. Be the first to comment!</p>`;
     return;
   }
 
   let html = "";
   for (let i = 0; i < comments.length; i++) {
-    html += buildCommentHtml(comments[i], reviewId);
+    if (comments[i].parentCommentId === null) {
+      html += buildCommentHtml(comments[i], comments, reviewId);
+    }
   }
   box.innerHTML = html;
 }
