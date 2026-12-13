@@ -17,7 +17,7 @@ module.exports.getComments = function (req, res) {
             }
 
             if (error.code === "22P02") {
-                return res.status(400).json({ success: false, message: "Review Id must be a whole number." });
+                return res.status(400).json({ success: false, message: "Review ID must be a whole number." });
             }
 
             return res.status(500).json({ success: false, message: "Server error." });
@@ -44,9 +44,34 @@ module.exports.createComment = function (req, res) {
             }
 
             if (error.code === "22P02") {
-                return res.status(400).json({ success: false, message: "Review Id and comment Id must be whole numbers." });
+                return res.status(400).json({ success: false, message: "Review ID and comment ID must be whole numbers." });
+            }
+
+            return res.status(500).json({ success: false, message: "Server error." });
+        });
+}
+
+// delete comment
+module.exports.deleteComment = function (req, res) {
+    const member_id = req.user.id;
+    const comment_id = req.body.commentId || null;
+
+    return commentModel
+        .deleteComment(member_id, comment_id)
+        .then(function () {
+            return res.json({ success: true, message: "Comment deleted successfully." });
+        })
+        .catch(function (error) {
+            console.error(error);
+
+            if (error.code === "P0001") {
+                return res.status(400).json({ success: false, message: error.message });
             }
             
+            if (error.code === "22P02") {
+                return res.status(400).json({ success: false, message: "Comment ID must be a whole number." });
+            }
+
             return res.status(500).json({ success: false, message: "Server error." });
         });
 }

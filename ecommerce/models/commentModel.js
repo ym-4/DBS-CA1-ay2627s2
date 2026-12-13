@@ -12,3 +12,8 @@ module.exports.getComments = function getComments(review_id) {
 module.exports.createComment = function createComment(member_id, review_id, parent_comment_id, text) {
     return query('CALL create_comment($1, $2, $3, $4)', [member_id, review_id, parent_comment_id,  text]);
 };
+
+// delete comment 
+module.exports.deleteComment = function deleteComment(member_id, comment_id) {
+    return query('CALL delete_comment($1, $2)', [member_id, comment_id]);
+};

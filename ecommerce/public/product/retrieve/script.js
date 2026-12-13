@@ -270,7 +270,7 @@ async function createComment(reviewId, parentCommentId) {
 async function deleteComment(commentId, reviewId) {
   const token = localStorage.getItem("token");
 
-  const sure = confirm("Delete this comment? All replies to it will be deleted too.");
+  const sure = confirm("Delete this comment? All its replies will be deleted too. This cannot be undone.");
   if (!sure) {
     return;
   }
