@@ -23,3 +23,30 @@ module.exports.getComments = function (req, res) {
             return res.status(500).json({ success: false, message: "Server error." });
         });
 }
+
+// create comment
+module.exports.createComment = function (req, res) {
+    const member_id = req.user.id;
+    const review_id = req.body.reviewId || null;
+    const parent_comment_id = req.body.parentCommentId || null;
+    const comment_text = req.body.commentText || null;
+
+    return commentModel
+        .createComment(member_id, review_id, parent_comment_id, comment_text)
+        .then(function () {
+            return res.status(201).json({ success: true, message: "Comment posted successfully." });
+        })
+        .catch(function (error) {
+            console.error(error);
+
+            if (error.code === "P0001") {
+                return res.status(400).json({ success: false, message: error.message });
+            }
+
+            if (error.code === "22P02") {
+                return res.status(400).json({ success: false, message: "Review Id and comment Id must be whole numbers." });
+            }
+            
+            return res.status(500).json({ success: false, message: "Server error." });
+        });
+}

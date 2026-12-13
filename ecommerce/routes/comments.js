@@ -4,5 +4,6 @@ const commentController = require("../controllers/commentController");
 const { verifyToken } = require("../middleware/auth");
 
 router.get("/retrieve/:reviewId", verifyToken, commentController.getComments);
+router.post("/create", verifyToken, commentController.createComment);
 
 module.exports = router;

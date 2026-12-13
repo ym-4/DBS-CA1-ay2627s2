@@ -10,17 +10,16 @@ document.addEventListener("DOMContentLoaded", () => {
     return;
   }
 
-  // ?id=3 in the URL means "show one product", no id means "show all products"
   const productId = new URLSearchParams(window.location.search).get("id");
   if (productId) {
-    showSingleView(productId);
+    showSingleProduct(productId);
   } else {
     loadProducts();
   }
 });
 
 // retrieve single product
-async function showSingleView(productId) {
+async function showSingleProduct(productId) {
   const token = localStorage.getItem("token");
 
   document.getElementById("listView").classList.add("hidden");
@@ -79,6 +78,7 @@ function renderProductDetail(p) {
     </table>`;
 }
 
+// retrieve all reviews for single product
 function buildStars(rating) {
   const filled = "★".repeat(rating);
   const empty = "★".repeat(5 - rating);
@@ -98,7 +98,7 @@ function buildReviewHtml(review) {
       <div class="comments-title">Comments</div>
       <div class="comment-form">
         <textarea id="new-${review.id}" rows="2" placeholder="Write a comment..."></textarea>
-        <button class="btn-comment" onclick="createComment(${review.id}, null)">Comment</button>
+        <button class="btn-comment" id="commentBtn-${review.id}">Comment</button>
       </div>
       <div class="comments-box" id="comments-${review.id}">
         <p class="note">Loading comments...</p>
@@ -120,6 +120,13 @@ async function renderProductReviews(reviews) {
     html += buildReviewHtml(reviews[i]);
   }
   section.innerHTML = html;
+
+  for (let i = 0; i < reviews.length; i++) {
+    const reviewId = reviews[i].id;
+    document.getElementById(`commentBtn-${reviewId}`).addEventListener("click", function () {
+      createComment(reviewId, null);
+    });
+  }
 
   // load comments for each review
   for (let i = 0; i < reviews.length; i++) {
@@ -158,7 +165,7 @@ function buildCommentHtml(comment, allComments, reviewId) {
   for (let i = 0; i < allComments.length; i++) {
     const other = allComments[i];
     if (other.parentCommentId === comment.commentId) {
-      
+
       repliesHtml += buildCommentHtml(other, allComments, reviewId);
     }
   }
@@ -172,12 +179,12 @@ function buildCommentHtml(comment, allComments, reviewId) {
       </div>
       <div class="comment-text">${escapeHtml(comment.commentText)}</div>
       <div class="comment-actions">
-        <button class="btn-link" onclick="toggleReplyBox(${comment.commentId})">Reply</button>
-        <button class="btn-link delete" onclick="deleteComment(${comment.commentId}, ${reviewId})">Delete</button>
+        <button class="btn-link" id="replyLink-${comment.commentId}">Reply</button>
+        <button class="btn-link delete" id="deleteBtn-${comment.commentId}">Delete</button>
       </div>
       <div class="reply-box hidden" id="replyBox-${comment.commentId}">
         <textarea id="reply-${comment.commentId}" rows="2" placeholder="Write a reply..."></textarea>
-        <button class="btn-comment" onclick="createComment(${reviewId}, ${comment.commentId})"> Reply</button>
+        <button class="btn-comment" id="postReply-${comment.commentId}"> Reply</button>
       </div>
     </div>
     <div class="replies">${repliesHtml}</div>
@@ -199,6 +206,20 @@ function renderComments(reviewId, comments) {
     }
   }
   box.innerHTML = html;
+
+  for (let i = 0; i < comments.length; i++) {
+    const commentId = comments[i].commentId;
+
+    document.getElementById(`replyLink-${commentId}`).addEventListener("click", function () {
+      toggleReplyBox(commentId);
+    });
+    document.getElementById(`postReply-${commentId}`).addEventListener("click", function () {
+      createComment(reviewId, commentId);
+    });
+    document.getElementById(`deleteBtn-${commentId}`).addEventListener("click", function () {
+      deleteComment(commentId, reviewId);
+    });
+  }
 }
 
 function toggleReplyBox(commentId) {
