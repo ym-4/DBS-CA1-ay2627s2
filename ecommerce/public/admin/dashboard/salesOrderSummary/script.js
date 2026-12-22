@@ -37,8 +37,8 @@ function formatDate(date) {
 // =============================================================
 async function loadSummary() {
   const token = localStorage.getItem("token");
-  const msgEl = document.getElementById("message");
-  msgEl.className = "message hidden";
+  const msg = document.getElementById("message");
+  msg.className = "message hidden";
 
   // 1. Read the filter values from the form
   const startDate = document.getElementById("startDate").value;
@@ -47,6 +47,7 @@ async function loadSummary() {
   const sortBy = document.getElementById("sortBy").value;
   const gender = document.getElementById("genderFilter").value;
   const status = document.getElementById("statusFilter").value;
+  const groupBy = document.getElementById("groupBy").value;
 
   // 2. Put the filters into the URL 
   const params = new URLSearchParams();
@@ -56,25 +57,30 @@ async function loadSummary() {
   params.append("sortBy", sortBy);
   params.append("gender", gender);
   params.append("status", status);
+  params.append("groupBy", groupBy);
 
   try {
-    const res = await fetch(
-      "/api/admin/dashboard/salesOrderSummary?" + params.toString(),
-      { headers: { Authorization: `Bearer ${token}` } }
-    );
+    const url = "/api/admin/dashboard/salesOrderSummary?";
+    const options = { headers: { Authorization: `Bearer ${token}` } };
+
+    const res = await fetch(url + params.toString(), options);
     const data = await res.json();
 
     if (data.success) {
       // 3. Show the table 
       renderTable(data.rows);
+
       // 4. Update the stat cards
-      updateStatCards(data.rows);
+      params.set("groupBy", "member");
+      const memberRes = await fetch(url + params.toString(), options);
+      const memberData = await memberRes.json();
+      updateStatCards(memberData.rows);
     } else {
-      showMessage(msgEl, data.message, "error");
+      showMessage(msg, data.message, "error");
       clearTable();
     }
   } catch (err) {
-    showMessage(msgEl, "Failed to load data. Please try again.", "error");
+    showMessage(msg, "Failed to load data. Please try again.", "error");
   }
 }
 
@@ -91,11 +97,26 @@ function renderTable(rows) {
 
   countEl.textContent = `${rows.length} records found`;
 
-  // Nothing matched the filters
+  const groupSelect = document.getElementById("groupBy");
+  const groupBy = groupSelect.value;
+
+  // column headings determind by group
+  let headings;
+  if (groupBy === "") {
+    headings = ["Order ID", "Order Date", "Customer Name", "Gender", "Product Name",
+      "Category", "Qty", "Unit Price", "Total Amount", "Status"];
+  } else {
+    headings = [groupSelect.options[groupSelect.selectedIndex].text, "Total Orders",
+      "Units Sold", "Total Spending", "Avg Order Value", "Latest Order"];
+  }
+  document.getElementById("tableHeader").innerHTML =
+    "<th>" + headings.join("</th><th>") + "</th>";
+
+  // No matching results
   if (rows.length === 0) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="10" class="table-placeholder">No records match your filters.</td>
+        <td colspan="${headings.length}" class="table-placeholder">No records match your filters.</td>
       </tr>`;
     return;
   }
@@ -104,25 +125,37 @@ function renderTable(rows) {
   let html = "";
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i];
-    const orderDate = new Date(row.orderDatetime).toLocaleDateString("en-GB", {
+    const date = new Date(row.latestOrderDate).toLocaleDateString("en-GB", {
       day: "2-digit",
       month: "short",
       year: "numeric",
     });
 
-    html += `
+    if (groupBy === "") {
+      html += `
       <tr>
         <td>#${row.orderId}</td>
-        <td>${orderDate}</td>
-        <td>${row.customerName}</td>
+        <td>${date}</td>
+        <td>${row.groupName}</td>
         <td>${row.gender === "M" ? "Male" : "Female"}</td>
         <td>${row.productName}</td>
         <td>${row.category}</td>
-        <td>${row.quantity}</td>
+        <td>${row.totalQuantity}</td>
         <td>S$${parseFloat(row.unitPrice).toFixed(2)}</td>
-        <td>S$${parseFloat(row.totalAmount).toFixed(2)}</td>
+        <td>S$${parseFloat(row.totalSpending).toFixed(2)}</td>
         <td>${row.status}</td>
       </tr>`;
+    } else {
+      html += `
+      <tr>
+        <td>${row.groupName}</td>
+        <td>${row.totalOrders}</td>
+        <td>${row.totalQuantity}</td>
+        <td>S$${parseFloat(row.totalSpending).toFixed(2)}</td>
+        <td>S$${parseFloat(row.avgOrderValue).toFixed(2)}</td>
+        <td>${date}</td>
+      </tr>`;
+    }
   }
 
   tbody.innerHTML = html;
@@ -137,26 +170,15 @@ function renderTable(rows) {
 // 3. Display the values in the stat cards
 // =============================================================
 function updateStatCards(rows) {
+  let totalOrders = 0;
   let totalRevenue = 0;
-  const orderIds = [];
-  const customers = [];
 
+  // Each row is one customer
   for (let i = 0; i < rows.length; i++) {
-    const row = rows[i];
-
-    totalRevenue += parseFloat(row.totalAmount);
-
-    // count each order ID once
-    if (!orderIds.includes(row.orderId)) {
-      orderIds.push(row.orderId);
-    }
-
-    if (!customers.includes(row.customerName)) {
-      customers.push(row.customerName);
-    }
+    totalOrders += Number(rows[i].totalOrders);
+    totalRevenue += Number(rows[i].totalSpending);
   }
 
-  const totalOrders = orderIds.length;
   let avgOrder = 0;
   if (totalOrders > 0) {
     avgOrder = totalRevenue / totalOrders;
@@ -164,7 +186,7 @@ function updateStatCards(rows) {
 
   document.getElementById("statTotalOrders").textContent = totalOrders;
   document.getElementById("statTotalRevenue").textContent = "S$" + totalRevenue.toFixed(2);
-  document.getElementById("statTotalCustomers").textContent = customers.length;
+  document.getElementById("statTotalCustomers").textContent = rows.length;
   document.getElementById("statAvgOrder").textContent = "S$" + avgOrder.toFixed(2);
 }
 
@@ -174,7 +196,7 @@ function clearTable() {
   countEl.textContent = "No data loaded";
   tbody.innerHTML = `
     <tr>
-      <td colspan="10" class="table-placeholder">
+      <td colspan="${document.getElementById("tableHeader").children.length}" class="table-placeholder">
         <div class="placeholder-content">
           <div class="placeholder-icon">📊</div>
           <p>Use the filters above and click <strong>Search</strong> to load data.</p>
@@ -197,7 +219,8 @@ function resetFilters() {
   document.getElementById("startDate").value = formatDate(sixMonthsAgo);
   document.getElementById("endDate").value = formatDate(today);
   document.getElementById("productCategory").value = "";
-  document.getElementById("sortBy").value = "order_date";
+  document.getElementById("groupBy").value = "";
+  document.getElementById("sortBy").value = "latest_order";
   document.getElementById("genderFilter").value = "";
   document.getElementById("statusFilter").value = "";
 
@@ -213,12 +236,12 @@ function resetFilters() {
 // 3. Trigger a file download
 // =============================================================
 function exportCSV() {
-  const msgEl = document.getElementById("message");
+  const msg = document.getElementById("message");
   const tableRows = document.querySelectorAll("#summaryTable tr");
 
   // Only the header row plus the placeholder row means there is no data
   if (tableRows.length <= 2 && document.querySelector(".table-placeholder")) {
-    showMessage(msgEl, "No data to export. Click Search first.", "error");
+    showMessage(msg, "No data to export. Click Search first.", "error");
     return;
   }
 
