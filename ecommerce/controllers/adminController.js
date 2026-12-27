@@ -9,6 +9,8 @@ const getSaleOrderSummary = async (req, res) => {
     const status = req.query.status || null;
     const sortBy = req.query.sortBy || null;
     const groupBy = req.query.groupBy || null;
+    const dobStart = req.query.dobStart || null;
+    const dobEnd = req.query.dobEnd || null;
 
     const rows = await adminModel.getSaleOrderSummary(
       startDate,
@@ -17,13 +19,15 @@ const getSaleOrderSummary = async (req, res) => {
       productCategory,
       status,
       sortBy,
-      groupBy
+      groupBy,
+      dobStart,
+      dobEnd
     );
 
     res.json({ success: true, rows });
   } catch (err) {
     console.error(err);
-    // P0001 error message
+
     if (err.code === "P0001") {
       return res.status(400).json({ success: false, message: err.message });
     }

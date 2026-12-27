@@ -147,15 +147,27 @@
             </select>
           </div>
 
+          <!-- Age From -->
+          <div class="filter-group">
+            <label class="filter-label">Start DOB</label>
+            <input type="date" id="dobStart" class="filter-input" />
+          </div>
+
+          <!-- Age To -->
+          <div class="filter-group">
+            <label class="filter-label">End DOB</label>
+            <input type="date" id="dobEnd" class="filter-input" />
+          </div>
+
           <!-- Group By -->
           <div class="filter-group">
-            <label class="filter-label">Group By</label>
+            <label class="filter-label">View</label>
             <select id="groupBy" class="filter-input">
-              <option value="">None (Show All Records)</option>
-              <option value="product">Product</option>
-              <option value="category">Category</option>
-              <option value="member">Member</option>
-              <option value="age_group">Age Group</option>
+              <option value="">All Orders</option>
+              <option value="product">By Product</option>
+              <option value="category">By Category</option>
+              <option value="member">By Member</option>
+              <option value="age_group">By Age Group</option>
             </select>
           </div>
 
@@ -240,6 +252,26 @@
             </tbody>
           </table>
         </div>
+      </div>
+
+      <!-- Summary Panels -->
+      <div class="summary-panels">
+
+        <div class="summary-card">
+          <h2 class="table-panel-title">Total Spending per Age Group</h2>
+          <div id="ageSummary"><p class="summary-empty">Click <b>Search</b> to see summary.</p></div>
+        </div>
+
+        <div class="summary-card">
+          <h2 class="table-panel-title">Average Order Value per Member</h2>
+          <div class="member-list" id="memberSummary"><p class="summary-empty">Click <b>Search</b> to see summary.</p></div>
+        </div>
+
+        <div class="summary-card summary-card-wide">
+          <h2 class="table-panel-title">Top 3 Selling Products</h2>
+          <div id="topProducts"><p class="summary-empty">Click <b>Search</b> to see summary.</p></div>
+        </div>
+
       </div>
 
     </main>

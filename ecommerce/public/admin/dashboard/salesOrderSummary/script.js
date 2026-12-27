@@ -58,6 +58,8 @@ async function loadSummary() {
   params.append("gender", gender);
   params.append("status", status);
   params.append("groupBy", groupBy);
+  params.append("dobStart", document.getElementById("dobStart").value);
+  params.append("dobEnd", document.getElementById("dobEnd").value);
 
   try {
     const url = "/api/admin/dashboard/salesOrderSummary?";
@@ -70,11 +72,16 @@ async function loadSummary() {
       // 3. Show the table 
       renderTable(data.rows);
 
-      // 4. Update the stat cards
-      params.set("groupBy", "member");
-      const memberRes = await fetch(url + params.toString(), options);
-      const memberData = await memberRes.json();
-      updateStatCards(memberData.rows);
+      // 4. Update the stat cards and the summary panels
+      // Each summary uses the same filters, with a different grouping
+      const members = await getSummary(params, "member", "total_spending");
+      const products = await getSummary(params, "product", "quantity");
+      const ageGroups = await getSummary(params, "age_group", "total_spending");
+
+      updateStatCards(members);
+      showTopProducts(products);
+      showMemberSummary(members);
+      showAgeSummary(ageGroups);
     } else {
       showMessage(msg, data.message, "error");
       clearTable();
@@ -89,7 +96,7 @@ async function loadSummary() {
 // This function should:
 // 1. Accept an array of rows as a parameter
 // 2. Loop through the rows and generate HTML table rows
-// 3. Dispaly the rows in the table body
+// 3. Display the rows in the table body
 // =============================================================
 function renderTable(rows) {
   const tbody = document.getElementById("summaryTableBody");
@@ -100,13 +107,13 @@ function renderTable(rows) {
   const groupSelect = document.getElementById("groupBy");
   const groupBy = groupSelect.value;
 
-  // column headings determind by group
+  // column headings determined by group
   let headings;
   if (groupBy === "") {
     headings = ["Order ID", "Order Date", "Customer Name", "Gender", "Product Name",
       "Category", "Qty", "Unit Price", "Total Amount", "Status"];
   } else {
-    headings = [groupSelect.options[groupSelect.selectedIndex].text, "Total Orders",
+    headings = [groupSelect.options[groupSelect.selectedIndex].text.replace("By ", ""), "Total Orders",
       "Units Sold", "Total Spending", "Avg Order Value", "Latest Order"];
   }
   document.getElementById("tableHeader").innerHTML =
@@ -173,7 +180,6 @@ function updateStatCards(rows) {
   let totalOrders = 0;
   let totalRevenue = 0;
 
-  // Each row is one customer
   for (let i = 0; i < rows.length; i++) {
     totalOrders += Number(rows[i].totalOrders);
     totalRevenue += Number(rows[i].totalSpending);
@@ -188,6 +194,100 @@ function updateStatCards(rows) {
   document.getElementById("statTotalRevenue").textContent = "S$" + totalRevenue.toFixed(2);
   document.getElementById("statTotalCustomers").textContent = rows.length;
   document.getElementById("statAvgOrder").textContent = "S$" + avgOrder.toFixed(2);
+}
+
+// retrieve summarized data
+async function getSummary(params, groupBy, sortBy) {
+  params.set("groupBy", groupBy);
+  params.set("sortBy", sortBy);
+
+  const res = await fetch("/api/admin/dashboard/salesOrderSummary?" + params.toString(), {
+    headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
+  });
+  const data = await res.json();
+  return data.rows;
+}
+
+// top 3 products
+function showTopProducts(rows) {
+  const rank = ["#1", "#2", "#3"];
+  let html = "";
+  for (let i = 0; i < rows.length && i < 3; i++) {
+    html += `
+      <div class="top-product">
+        <div class="medal">${rank[i]}</div>
+        <div class="top-name">${rows[i].groupName}</div>
+        <div class="top-units">${rows[i].totalQuantity} units sold</div>
+        <div class="top-sales">S$${parseFloat(rows[i].totalSpending).toFixed(2)} total sales</div>
+      </div>`;
+  }
+  document.getElementById("topProducts").innerHTML = html
+    ? `<div class="top-products">${html}</div>`
+    : '<p class="summary-empty">No records.</p>';
+}
+
+// average order value of each member
+function showMemberSummary(rows) {
+  let html = "";
+  for (let i = 0; i < rows.length; i++) {
+    html += `
+      <tr>
+        <td>${rows[i].groupName}</td>
+        <td>${rows[i].totalOrders}</td>
+        <td>S$${parseFloat(rows[i].totalSpending).toFixed(2)}</td>
+        <td>S$${parseFloat(rows[i].avgOrderValue).toFixed(2)}</td>
+      </tr>`;
+  }
+
+  if (html === "") {
+    document.getElementById("memberSummary").innerHTML = '<p class="summary-empty">No data.</p>';
+    return;
+  }
+
+  document.getElementById("memberSummary").innerHTML = `
+    <table class="data-table">
+      <thead>
+        <tr><th>Member</th><th>Orders</th><th>Total Spent</th><th>Avg Order</th></tr>
+      </thead>
+      <tbody>${html}</tbody>
+    </table>`;
+}
+
+// total spending per age group
+function showAgeSummary(rows) {
+  const panel = document.getElementById("ageSummary");
+  if (rows.length === 0) {
+    panel.innerHTML = '<p class="summary-empty">No data.</p>';
+    return;
+  }
+
+  let total = 0;
+  for (let i = 0; i < rows.length; i++) {
+    total += Number(rows[i].totalSpending);
+  }
+
+  const colours = ["#1b6ca8", "#2c7a7b", "#f6ad55", "#9f7aea", "#cbd5e0"];
+  const slices = [];
+  let legend = "";
+  let start = 0;
+
+  for (let i = 0; i < rows.length; i++) {
+    const spending = Number(rows[i].totalSpending);
+    const percent = (spending / total) * 100;
+
+    slices.push(`${colours[i]} ${start}% ${start + percent}%`);
+    start += percent;
+
+    legend += `
+      <div class="legend-row">
+        <span><span class="dot" style="background: ${colours[i]}"></span>${rows[i].groupName}</span>
+        <span><strong>S$${spending.toFixed(2)}</strong> (${percent.toFixed(1)}%)</span>
+      </div>`;
+  }
+
+  panel.innerHTML = `
+    <div class="donut" style="background: conic-gradient(${slices.join(", ")})"></div>
+    <div>${legend}</div>`;
 }
 
 function clearTable() {
@@ -209,6 +309,11 @@ function clearTable() {
     .forEach((id) => {
       document.getElementById(id).textContent = "–";
     });
+
+  // Reset summary panels
+  ["topProducts", "memberSummary", "ageSummary"].forEach((id) => {
+    document.getElementById(id).innerHTML = '<p class="summary-empty">Click Search to view.</p>';
+  });
 }
 
 function resetFilters() {
@@ -223,6 +328,8 @@ function resetFilters() {
   document.getElementById("sortBy").value = "latest_order";
   document.getElementById("genderFilter").value = "";
   document.getElementById("statusFilter").value = "";
+  document.getElementById("dobStart").value = "";
+  document.getElementById("dobEnd").value = "";
 
   clearTable();
   document.getElementById("message").className = "message hidden";
@@ -257,7 +364,7 @@ function exportCSV() {
     csv += values.join(",") + "\n";
   }
 
-  // 3. Trigger the download
+  // 3. Download
   const blob = new Blob([csv], { type: "text/csv" });
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
