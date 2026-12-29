@@ -65,13 +65,10 @@ CREATE TABLE public.sale_order_item (
     CONSTRAINT fk_sale_order_item_product FOREIGN KEY (product_id) REFERENCES public.product(id)
 );
 
--- ============================================
--- NEWLY CREATED TABLES
--- ============================================
 
--- --------------------------------------------
+-- ============================================
 -- REVIEW TABLE
--- --------------------------------------------
+-- ============================================
 CREATE TABLE public.review (
     id SERIAL PRIMARY KEY,
     member_id INTEGER NOT NULL,
@@ -102,14 +99,15 @@ CREATE TABLE public.review (
         UNIQUE (member_id, product_id)
 );
 
--- --------------------------------------------
+
+-- ============================================
 -- COMMENT TABLE
--- --------------------------------------------
+-- ============================================
 CREATE TABLE public.comment (
     id SERIAL PRIMARY KEY,
     review_id INTEGER NOT NULL,
     member_id INTEGER NOT NULL,
-    parent_comment_id INTEGER,
+    parent_comment_id INTEGER,          
     comment_text TEXT NOT NULL,
     created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
 
@@ -124,10 +122,15 @@ CREATE TABLE public.comment (
         FOREIGN KEY (member_id)
         REFERENCES public.member(id),
 
-    -- Deleting a comment automatically deletes its replies
+    -- Needed so a reply can point to (comment id, review id)
+    CONSTRAINT uq_comment_id_review
+        UNIQUE (id, review_id),
+
+    -- A reply must be in the same review as its parent.
+    -- Deleting a comment row also deletes its replies
     CONSTRAINT fk_comment_parent
-        FOREIGN KEY (parent_comment_id)
-        REFERENCES public.comment(id)
+        FOREIGN KEY (parent_comment_id, review_id)
+        REFERENCES public.comment(id, review_id)
         ON DELETE CASCADE,
 
     -- Comment cannot be empty or contain only spaces
