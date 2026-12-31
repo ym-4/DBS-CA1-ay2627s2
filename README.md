@@ -1,27 +1,22 @@
-# HydroMax Shop 
+# HydroMax Shop (ST0525 DBS CA1)
 
-> **Status: work in progress.** This README is temporary and will be finalised before submission.
+An online shopping app built with Node.js, Express and PostgreSQL, with:
 
-## What the app does
-
-**Customers**
-- Log in, register and browse products
-- Write, view, update and delete their own product reviews (only for products from completed orders)
-- Comment on other members' reviews, reply to comments, and delete their own comments
-
-**Administrators**
-- Log in and open the Sales Order Summary dashboard
-- Filter, sort and group sales data (by date range, gender, product category, status and more)
-- See summary cards and export the results as CSV
-
-## Tech stack
-| Layer | Tools |
-|---|---|
-| Front-end | HTML, CSS, JavaScript |
-| Back-end | Node.js, Express |
-| Database | PostgreSQL (managed with pgAdmin 4) |
-| Auth | JSON Web Tokens (JWT), passwords hashed with bcrypt |
-| Version control | Git and GitHub |
+## Features
+ 
+**Reviews**
+- Create a review (1 to 5 stars and text) for a product from a completed order.
+- View all your own reviews, and update or delete them.
+ 
+**Comments**
+- Read the reviews of a product, with comments and nested replies.
+- Add comments and replies, and delete your own.
+ 
+**Admin dashboard**
+- Filter by order date, date of birth, gender, category and order status.
+- View all orders, or group them by product, category, member or age group.
+- Sort results, see summary cards and panels, and export the table to CSV.
+ 
 
 ## Before you start
 
@@ -33,23 +28,25 @@ You need these installed:
 
 ## How to run it
 
-**1. Clone and install**
+### 1. Clone and install
 
 ```bash
-git clone <repository-url>
-cd <repository-folder>/ecommerce
+git clone [<repository-url>](https://github.com/ym-4/DBS-CA1-ay2627s2.git)
+cd DBS-CA1-ay2627s2/ecommerce
 npm install
 ```
 
-**2. Set up the database**
+### 2. Set up the database
 
-1. In pgAdmin, create a database named `ecommerce`.
-2. Run `CreateDbTable.sql` (the starter script) to create and seed the 5 original tables.
-3. Run `functions_&_stored_procedures.sql` to create all the database functions. 
+In pgAdmin, create a database named `ecommerce`. Open its Query Tool and run these files **in order**:
 
-Alternatively, restore the submitted database backup (`YourName_Db.zip`) in pgAdmin.
+1. `CreateDbTable.sql`: the 5 original tables + 2 new tables 
+2. `SeedData.sql`: starter data
+3. Run `functions_&_stored_procedures.sql` to create all the database functions.
 
-**3. Create a `.env` file** in the `ecommerce` folder:
+### 3. Check the `.env` file
+
+In the `ecommerce` folder, edit `.env` to match your PostgreSQL login:
 
 ```
 DB_HOST=localhost
@@ -64,7 +61,7 @@ JWT_EXPIRES_IN=24h
 PORT=3000
 ```
 
-**4. Start the app**
+### 4. Start the app
 
 ```bash
 npm run dev
@@ -72,45 +69,46 @@ npm run dev
 
 Then open http://localhost:3000.
 
+## Stored procedures and functions
+ 
+Validation is done in the database. Errors are raised with a message for the app to display.
+ 
+### Reviews
+ 
+| Name | Type | Parameters | What it does |
+|---|---|---|---|
+| `create_review` | Procedure | member ID, product ID, rating, text | Adds a review. Needs a completed order, and allows one review per product. |
+| `update_review` | Procedure | member ID, review ID, rating, text | Updates your own review and its last-updated time. |
+| `delete_review` | Procedure | member ID, review ID | Deletes your own review and all its comments. |
+| `get_reviews` | Function | member ID | Returns all of a member's reviews, newest first. |
+ 
+### Comments
+ 
+| Name | Type | Parameters | What it does |
+|---|---|---|---|
+| `create_comment` | Procedure | member ID, review ID, parent comment ID, text | Adds a comment, or a reply if a parent ID is given. |
+| `get_comments` | Function | review ID | Returns all comments and replies for a review, oldest first. |
+| `delete_comment` | Procedure | member ID, comment ID | Deletes your own comment and its replies. |
+ 
+### Admin
+ 
+| Name | Type | Parameters | What it does |
+|---|---|---|---|
+| `get_sale_order_summary` | Function | start date, end date, gender, category, status, sort by, group by, born from, born to | Returns order lines or grouped sales totals. Pass `NULL` to skip a filter. |
+
 ## Test accounts
 
-| Role | Username | Password | Lands on |
-|---|---|---|---|
-| Admin | `admin` | `Password1!` | Sales Order Summary dashboard |
-| User | `johnsmith` | `Password1!` | Product list |
+| Role  | Username  | Password | Lands on                      |
+|-------|-----------|----------|-------------------------------|
+| Admin | admin     | password | Sales Order Summary dashboard |
+| User  | johnsmith | password | Product list                  |
 
-## Database functions
+## Project structure
 
-| Function | Purpose | Status |
-|---|---|---|
-| `create_review` | Add a review (validates order, rating, duplicates) | Not started |
-| `update_review` | Edit your own review | Not started |
-| `delete_review` | Delete your own review and its comments | Not started |
-| `get_reviews` | List a member's reviews | Not started |
-| `create_comment` | Add a comment or reply | Not started |
-| `get_comments` | Get the comments of a review, nested | Not started |
-| `delete_comment` | Delete your own comment | Not started |
-| `get_sale_order_summary` | Filtered, sorted and grouped sales data for the admin | In progress |
-
-## Main pages
-
-| Page | URL |
-|---|---|
-| Login / Register | `/auth/login`, `/auth/register` |
-| Products | `/product/retrieve` |
-| Create review | `/review/create` |
-| My reviews | `/review/retrieve/all` |
-| Update / delete review | `/review/update`, `/review/delete` |
-| Admin dashboard | `/admin/dashboard/salesOrderSummary` |
-
-## How the code is organised
-
-The app follows a route → controller → model pattern. Each model calls the database, each controller handles the request and response, and each route maps a URL to a controller.
-
-```text
+```
 ecommerce/
 ├── app.js              # starts the server, mounts routes, serves pages
-├── .env                # local settings (not committed)
+├── .env                # local settings
 ├── config/database.js  # PostgreSQL connection
 ├── middleware/auth.js  # JWT and admin checks
 ├── routes/             # auth, products, reviews, comments, admin
@@ -123,8 +121,9 @@ ecommerce/
     └── admin/          # dashboard/salesOrderSummary
 ```
 
-## Author
+## Design notes
 
-- **Name:** yumi
-- **Student ID:** 2537159
-- **Module:** ST0525 Database Systems
+- A member can write one review per product, only after a completed order.
+- Review authors cannot post top-level comments on their own review, but can reply.
+- Deleting a comment also deletes its replies. Deleting a review deletes its comments.
+- Cancelled orders are not counted in sales summaries.
