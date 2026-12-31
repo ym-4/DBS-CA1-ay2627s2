@@ -98,10 +98,10 @@ Validation is done in the database. Errors are raised with a message for the app
 
 ## Test accounts
 
-| Role  | Username  | Password | Lands on                      |
-|-------|-----------|----------|-------------------------------|
-| Admin | admin     | password | Sales Order Summary dashboard |
-| User  | johnsmith | password | Product list                  |
+| Role  | Username  | Password   | Lands on                      |
+|-------|-----------|------------|-------------------------------|
+| Admin | admin     | Password1! | Sales Order Summary dashboard |
+| User  | johnsmith | Password1! | Product list                  |
 
 ## Project structure
 
