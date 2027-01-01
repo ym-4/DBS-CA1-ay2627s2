@@ -256,6 +256,7 @@ function showMemberSummary(rows) {
 // total spending per age group
 function showAgeSummary(rows) {
   const panel = document.getElementById("ageSummary");
+
   if (rows.length === 0) {
     panel.innerHTML = '<p class="summary-empty">No data.</p>';
     return;
@@ -263,7 +264,30 @@ function showAgeSummary(rows) {
 
   let total = 0;
   for (let i = 0; i < rows.length; i++) {
-    total += Number(rows[i].totalSpending);
+    total += Number(rows[i].totalSpending) || 0;
+  }
+
+  // zero spending edge case
+  if (total === 0) {
+    let legend = "";
+
+    for (let i = 0; i < rows.length; i++) {
+      legend += `
+        <div class="legend-row">
+          <span>
+            <span class="dot" style="background: #cbd5e0"></span>
+            ${rows[i].groupName}
+          </span>
+          <span><strong>S$0.00</strong> (0.0%)</span>
+        </div>`;
+    }
+
+    panel.innerHTML = `
+      <div class="donut" style="background: #e5e7eb"></div>
+      <div>${legend}</div>
+      <p class="summary-empty">No sales recorded for the selected filters.</p>
+    `;
+    return;
   }
 
   const colours = ["#1b6ca8", "#2c7a7b", "#f6ad55", "#9f7aea", "#cbd5e0"];
@@ -272,15 +296,18 @@ function showAgeSummary(rows) {
   let start = 0;
 
   for (let i = 0; i < rows.length; i++) {
-    const spending = Number(rows[i].totalSpending);
+    const spending = Number(rows[i].totalSpending) || 0;
     const percent = (spending / total) * 100;
 
-    slices.push(`${colours[i]} ${start}% ${start + percent}%`);
+    slices.push(`${colours[i % colours.length]} ${start}% ${start + percent}%`);
     start += percent;
 
     legend += `
       <div class="legend-row">
-        <span><span class="dot" style="background: ${colours[i]}"></span>${rows[i].groupName}</span>
+        <span>
+          <span class="dot" style="background: ${colours[i % colours.length]}"></span>
+          ${rows[i].groupName}
+        </span>
         <span><strong>S$${spending.toFixed(2)}</strong> (${percent.toFixed(1)}%)</span>
       </div>`;
   }

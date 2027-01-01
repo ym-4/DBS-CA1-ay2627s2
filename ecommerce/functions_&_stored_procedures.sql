@@ -2,12 +2,12 @@
 -- PostgreSQL database dump
 --
 
-\restrict nEcIaXDuD9wCNXlWAhVHnSFQZlKIvnc7LXGYDnxNkhIkJvPdjlC8hWzpXENBgeU
+\restrict pteMocH7dlGHUTo9bRBufZj8h8oTJmljbI8o2wkCfYp3axjlmdczFjxHfOOWcLH
 
 -- Dumped from database version 18.3
 -- Dumped by pg_dump version 18.3
 
--- Started on 2026-12-29 12:23:11
+-- Started on 2027-01-01 14:29:14
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -319,7 +319,7 @@ $$;
 
 
 --
--- TOC entry 251 (class 1255 OID 200686)
+-- TOC entry 251 (class 1255 OID 201262)
 -- Name: get_sale_order_summary(date, date, character, character varying, character varying, character varying, character varying, date, date); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -374,12 +374,12 @@ BEGIN
 
         RETURN QUERY
         SELECT
-            m.username,                 
-            one_order,                  
-            soi.quantity,                
-            soi.quantity * p.unit_price, 
-            no_average,                 
-            so.order_datetime,           
+            m.username,
+            one_order,
+            soi.quantity,
+            soi.quantity * p.unit_price,
+            no_average,
+            so.order_datetime,
             so.id,
             p.name,
             m.gender,
@@ -412,9 +412,13 @@ BEGIN
         SELECT
             p.name,
             COUNT(DISTINCT so.id),
-            SUM(soi.quantity),
-            SUM(soi.quantity * p.unit_price),
-            ROUND(SUM(soi.quantity * p.unit_price) / COUNT(DISTINCT so.id), 2),
+            COALESCE(SUM(soi.quantity) FILTER (WHERE so.status <> 'CANCELLED'), 0),
+            COALESCE(SUM(soi.quantity * p.unit_price) FILTER (WHERE so.status <> 'CANCELLED'), 0),
+            COALESCE(ROUND(
+                COALESCE(SUM(soi.quantity * p.unit_price) FILTER (WHERE so.status <> 'CANCELLED'), 0)
+                / NULLIF(COUNT(DISTINCT so.id) FILTER (WHERE so.status <> 'CANCELLED'), 0),
+                2
+            ), 0),
             MAX(so.order_datetime),
             no_order_id, no_text, no_gender, no_text, no_price, no_text
         FROM sale_order so
@@ -429,14 +433,13 @@ BEGIN
             AND (p_status IS NULL OR so.status = p_status)
             AND (p_dob_start IS NULL OR m.dob >= p_dob_start)
             AND (p_dob_end IS NULL OR m.dob <= p_dob_end)
-            AND so.status <> 'CANCELLED' -- excluded from total spending
         GROUP BY p.name
         ORDER BY
             CASE WHEN p_sort_by = 'latest_order' THEN MAX(so.order_datetime) END DESC,
             CASE WHEN p_sort_by = 'total_orders' THEN COUNT(DISTINCT so.id) END DESC,
-            CASE WHEN p_sort_by = 'quantity' THEN SUM(soi.quantity) END DESC,
+            CASE WHEN p_sort_by = 'quantity' THEN SUM(soi.quantity) FILTER (WHERE so.status <> 'CANCELLED') END DESC,
             CASE WHEN p_sort_by = 'group_name' THEN p.name END ASC,
-            SUM(soi.quantity * p.unit_price) DESC;
+            SUM(soi.quantity * p.unit_price) FILTER (WHERE so.status <> 'CANCELLED') DESC;
 
     -- group by category
     ELSIF p_group_by = 'category' THEN
@@ -445,9 +448,13 @@ BEGIN
         SELECT
             p.product_type,
             COUNT(DISTINCT so.id),
-            SUM(soi.quantity),
-            SUM(soi.quantity * p.unit_price),
-            ROUND(SUM(soi.quantity * p.unit_price) / COUNT(DISTINCT so.id), 2),
+            COALESCE(SUM(soi.quantity) FILTER (WHERE so.status <> 'CANCELLED'), 0),
+            COALESCE(SUM(soi.quantity * p.unit_price) FILTER (WHERE so.status <> 'CANCELLED'), 0),
+            COALESCE(ROUND(
+                COALESCE(SUM(soi.quantity * p.unit_price) FILTER (WHERE so.status <> 'CANCELLED'), 0)
+                / NULLIF(COUNT(DISTINCT so.id) FILTER (WHERE so.status <> 'CANCELLED'), 0),
+                2
+            ), 0),
             MAX(so.order_datetime),
             no_order_id, no_text, no_gender, no_text, no_price, no_text
         FROM sale_order so
@@ -462,14 +469,13 @@ BEGIN
             AND (p_status IS NULL OR so.status = p_status)
             AND (p_dob_start IS NULL OR m.dob >= p_dob_start)
             AND (p_dob_end IS NULL OR m.dob <= p_dob_end)
-            AND so.status <> 'CANCELLED'  
         GROUP BY p.product_type
         ORDER BY
             CASE WHEN p_sort_by = 'latest_order' THEN MAX(so.order_datetime) END DESC,
             CASE WHEN p_sort_by = 'total_orders' THEN COUNT(DISTINCT so.id) END DESC,
-            CASE WHEN p_sort_by = 'quantity' THEN SUM(soi.quantity) END DESC,
+            CASE WHEN p_sort_by = 'quantity' THEN SUM(soi.quantity) FILTER (WHERE so.status <> 'CANCELLED') END DESC,
             CASE WHEN p_sort_by = 'group_name' THEN p.product_type END ASC,
-            SUM(soi.quantity * p.unit_price) DESC;
+            SUM(soi.quantity * p.unit_price) FILTER (WHERE so.status <> 'CANCELLED') DESC;
 
     -- group by member
     ELSIF p_group_by = 'member' THEN
@@ -478,9 +484,13 @@ BEGIN
         SELECT
             m.username,
             COUNT(DISTINCT so.id),
-            SUM(soi.quantity),
-            SUM(soi.quantity * p.unit_price),
-            ROUND(SUM(soi.quantity * p.unit_price) / COUNT(DISTINCT so.id), 2),
+            COALESCE(SUM(soi.quantity) FILTER (WHERE so.status <> 'CANCELLED'), 0),
+            COALESCE(SUM(soi.quantity * p.unit_price) FILTER (WHERE so.status <> 'CANCELLED'), 0),
+            COALESCE(ROUND(
+                COALESCE(SUM(soi.quantity * p.unit_price) FILTER (WHERE so.status <> 'CANCELLED'), 0)
+                / NULLIF(COUNT(DISTINCT so.id) FILTER (WHERE so.status <> 'CANCELLED'), 0),
+                2
+            ), 0),
             MAX(so.order_datetime),
             no_order_id, no_text, no_gender, no_text, no_price, no_text
         FROM sale_order so
@@ -495,14 +505,13 @@ BEGIN
             AND (p_status IS NULL OR so.status = p_status)
             AND (p_dob_start IS NULL OR m.dob >= p_dob_start)
             AND (p_dob_end IS NULL OR m.dob <= p_dob_end)
-            AND so.status <> 'CANCELLED'  
         GROUP BY m.username
         ORDER BY
             CASE WHEN p_sort_by = 'latest_order' THEN MAX(so.order_datetime) END DESC,
             CASE WHEN p_sort_by = 'total_orders' THEN COUNT(DISTINCT so.id) END DESC,
-            CASE WHEN p_sort_by = 'quantity' THEN SUM(soi.quantity) END DESC,
+            CASE WHEN p_sort_by = 'quantity' THEN SUM(soi.quantity) FILTER (WHERE so.status <> 'CANCELLED') END DESC,
             CASE WHEN p_sort_by = 'group_name' THEN m.username END ASC,
-            SUM(soi.quantity * p.unit_price) DESC;
+            SUM(soi.quantity * p.unit_price) FILTER (WHERE so.status <> 'CANCELLED') DESC;
 
     -- group by age group
     ELSIF p_group_by = 'age_group' THEN
@@ -511,9 +520,13 @@ BEGIN
         SELECT
             m.age_group,
             COUNT(DISTINCT so.id),
-            SUM(soi.quantity),
-            SUM(soi.quantity * p.unit_price),
-            ROUND(SUM(soi.quantity * p.unit_price) / COUNT(DISTINCT so.id), 2),
+            COALESCE(SUM(soi.quantity) FILTER (WHERE so.status <> 'CANCELLED'), 0),
+            COALESCE(SUM(soi.quantity * p.unit_price) FILTER (WHERE so.status <> 'CANCELLED'), 0),
+            COALESCE(ROUND(
+                COALESCE(SUM(soi.quantity * p.unit_price) FILTER (WHERE so.status <> 'CANCELLED'), 0)
+                / NULLIF(COUNT(DISTINCT so.id) FILTER (WHERE so.status <> 'CANCELLED'), 0),
+                2
+            ), 0),
             MAX(so.order_datetime),
             no_order_id, no_text, no_gender, no_text, no_price, no_text
         FROM sale_order so
@@ -526,7 +539,7 @@ BEGIN
                     WHEN DATE_PART('year', AGE(dob)) <= 35 THEN '26-35'
                     WHEN DATE_PART('year', AGE(dob)) <= 50 THEN '36-50'
                     ELSE 'Over 50'
-                END::VARCHAR AS age_group 
+                END::VARCHAR AS age_group
             FROM member
         ) m ON so.member_id = m.id
         JOIN sale_order_item soi ON soi.sale_order_id = so.id
@@ -539,14 +552,13 @@ BEGIN
             AND (p_status IS NULL OR so.status = p_status)
             AND (p_dob_start IS NULL OR m.dob >= p_dob_start)
             AND (p_dob_end IS NULL OR m.dob <= p_dob_end)
-            AND so.status <> 'CANCELLED'  
         GROUP BY m.age_group
         ORDER BY
             CASE WHEN p_sort_by = 'latest_order' THEN MAX(so.order_datetime) END DESC,
             CASE WHEN p_sort_by = 'total_orders' THEN COUNT(DISTINCT so.id) END DESC,
-            CASE WHEN p_sort_by = 'quantity' THEN SUM(soi.quantity) END DESC,
+            CASE WHEN p_sort_by = 'quantity' THEN SUM(soi.quantity) FILTER (WHERE so.status <> 'CANCELLED') END DESC,
             CASE WHEN p_sort_by = 'group_name' THEN m.age_group END ASC,
-            SUM(soi.quantity * p.unit_price) DESC;
+            SUM(soi.quantity * p.unit_price) FILTER (WHERE so.status <> 'CANCELLED') DESC;
 
     END IF;
 END;
@@ -613,7 +625,7 @@ $$;
 
 
 --
--- TOC entry 232 (class 1259 OID 200846)
+-- TOC entry 232 (class 1259 OID 201228)
 -- Name: comment; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -629,7 +641,7 @@ CREATE TABLE public.comment (
 
 
 --
--- TOC entry 231 (class 1259 OID 200845)
+-- TOC entry 231 (class 1259 OID 201227)
 -- Name: comment_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
@@ -766,7 +778,7 @@ ALTER SEQUENCE public.product_id_seq OWNED BY public.product.id;
 
 
 --
--- TOC entry 230 (class 1259 OID 200816)
+-- TOC entry 230 (class 1259 OID 201198)
 -- Name: review; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -783,7 +795,7 @@ CREATE TABLE public.review (
 
 
 --
--- TOC entry 229 (class 1259 OID 200815)
+-- TOC entry 229 (class 1259 OID 201197)
 -- Name: review_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
@@ -878,7 +890,7 @@ ALTER SEQUENCE public.sale_order_item_id_seq OWNED BY public.sale_order_item.id;
 
 
 --
--- TOC entry 4903 (class 2604 OID 200849)
+-- TOC entry 4903 (class 2604 OID 201231)
 -- Name: comment id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -910,7 +922,7 @@ ALTER TABLE ONLY public.product ALTER COLUMN id SET DEFAULT nextval('public.prod
 
 
 --
--- TOC entry 4901 (class 2604 OID 200819)
+-- TOC entry 4901 (class 2604 OID 201201)
 -- Name: review id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -934,7 +946,7 @@ ALTER TABLE ONLY public.sale_order_item ALTER COLUMN id SET DEFAULT nextval('pub
 
 
 --
--- TOC entry 4927 (class 2606 OID 200860)
+-- TOC entry 4927 (class 2606 OID 201242)
 -- Name: comment comment_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -988,7 +1000,7 @@ ALTER TABLE ONLY public.product
 
 
 --
--- TOC entry 4923 (class 2606 OID 200832)
+-- TOC entry 4923 (class 2606 OID 201214)
 -- Name: review review_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1015,7 +1027,7 @@ ALTER TABLE ONLY public.sale_order
 
 
 --
--- TOC entry 4929 (class 2606 OID 200862)
+-- TOC entry 4929 (class 2606 OID 201244)
 -- Name: comment uq_comment_id_review; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1024,7 +1036,7 @@ ALTER TABLE ONLY public.comment
 
 
 --
--- TOC entry 4925 (class 2606 OID 200834)
+-- TOC entry 4925 (class 2606 OID 201216)
 -- Name: review uq_review_member_product; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1033,7 +1045,7 @@ ALTER TABLE ONLY public.review
 
 
 --
--- TOC entry 4936 (class 2606 OID 200868)
+-- TOC entry 4936 (class 2606 OID 201250)
 -- Name: comment fk_comment_member; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1042,7 +1054,7 @@ ALTER TABLE ONLY public.comment
 
 
 --
--- TOC entry 4937 (class 2606 OID 200873)
+-- TOC entry 4937 (class 2606 OID 201255)
 -- Name: comment fk_comment_parent; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1051,7 +1063,7 @@ ALTER TABLE ONLY public.comment
 
 
 --
--- TOC entry 4938 (class 2606 OID 200863)
+-- TOC entry 4938 (class 2606 OID 201245)
 -- Name: comment fk_comment_review; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1069,7 +1081,7 @@ ALTER TABLE ONLY public.member
 
 
 --
--- TOC entry 4934 (class 2606 OID 200835)
+-- TOC entry 4934 (class 2606 OID 201217)
 -- Name: review fk_review_member; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1078,7 +1090,7 @@ ALTER TABLE ONLY public.review
 
 
 --
--- TOC entry 4935 (class 2606 OID 200840)
+-- TOC entry 4935 (class 2606 OID 201222)
 -- Name: review fk_review_product; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1113,11 +1125,11 @@ ALTER TABLE ONLY public.sale_order
     ADD CONSTRAINT fk_sale_order_member FOREIGN KEY (member_id) REFERENCES public.member(id);
 
 
--- Completed on 2026-12-29 12:23:11
+-- Completed on 2027-01-01 14:29:14
 
 --
 -- PostgreSQL database dump complete
 --
 
-\unrestrict nEcIaXDuD9wCNXlWAhVHnSFQZlKIvnc7LXGYDnxNkhIkJvPdjlC8hWzpXENBgeU
+\unrestrict pteMocH7dlGHUTo9bRBufZj8h8oTJmljbI8o2wkCfYp3axjlmdczFjxHfOOWcLH
 
